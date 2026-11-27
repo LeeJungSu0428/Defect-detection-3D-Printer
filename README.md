@@ -105,6 +105,20 @@ The pattern defect lowers mid-band power by about half (table above). A simple r
 - **Normal 1 produces false alarms.** All of them end before 420 s. Most fall in warm-up. The last one overlaps the start of normal 1's printing (367.7 s) by 30 s (centred) or 49 s (past only). The rule compares prints at the same clock time, and their start times differ. This is the likely cause, but it is not verified. Ignoring windows before 420 s would remove these alarms in these recordings, but that gate would be chosen after seeing the result.
 - The 0.8 factor and the 30-window run were chosen on these recordings, with one pattern print. This shows the signal is usable, not that the rule generalises.
 
+**How fast, and at what cost?** The detection delay depends on the settings. `evaluate.py` sweeps smoothing (10/20/40 windows), factor (0.7/0.8/0.9) and run length (10/20/30 windows), all with past-only smoothing. Selected rows:
+
+| Smoothing | Factor | Run | Pattern alarm after onset | Normal false alarms (all / during printing, after 420 s) | Hole print flags |
+|---|---|---|---|---|---|
+| 40 | 0.8 | 30 | 57 s (settings above) | 3 / 0 | 0 |
+| 10 | 0.8 | 30 | 35 s | 0 / 0 | 0 |
+| 10 | 0.9 | 30 | 32 s | 0 / 0 | 0 |
+| 10 | 0.8 | 20 | 25 s | 6 / 1 | 0 |
+| 10 | 0.9 | 10 | 12 s | 15 / 4 | 4 |
+
+- Every setting with no normal-print false alarm during printing detects the pattern defect **32–61 s** after onset.
+- Faster detection (12–26 s) is possible only with false alarms on normal prints during printing. Two settings raise their first alarm on the pattern print before the defect starts.
+- All rows are tuned and tested on the same single pattern print, so picking the best row would overstate performance. The honest summary: on this print, the rule detects the defect within about 30–60 s without false alarms on the three normal prints during printing.
+
 ## My Contribution
 
 This README covers my part of the team project.

@@ -38,8 +38,8 @@ def ratio(times, power, interval):
     return np.nanmedian(power[m]) / np.nanmedian(power[ref])
 
 
-def normalised_mid(df, center):
-    t, p = band_power_series(df, MID, center=center)
+def normalised_mid(df, center, smooth_k=40):
+    t, p = band_power_series(df, MID, center=center, smooth_k=smooth_k)
     p = p["mid"]
     ref = (t >= REFERENCE[0]) & (t < REFERENCE[1])
     return t, p / np.nanmedian(p[ref])
@@ -103,6 +103,32 @@ def main():
             if not center:
                 alarm = first_alarm(flag, t, DROP_SUSTAIN, BAND_WIN_SEC)
         print(f"| {test} | {', '.join(refs)} | {cells[0]} | {cells[1]} | {'none' if alarm is None else f'{alarm:.1f}'} |")
+
+    onset = DEFECT_INTERVALS["pattern"][0][1]
+    print("\n## Drop-rule settings, past-only smoothing (all chosen on these recordings)\n")
+    print("Normal false alarms: each normal print against the other two; runs over the whole recording / "
+          "runs ending at or after 420 s (during printing). Hole: flagged runs on the hole print.\n")
+    print("| Smoothing (windows) | Factor | Run (windows) | Pattern alarm [s] | Delay after onset "
+          "| Normal false alarms (all / after 420 s) | Hole flags |")
+    print("|---|---|---|---|---|---|---|")
+    for smooth_k in (10, 20, 40):
+        m = {name: normalised_mid(df, False, smooth_k) for name, df in data.items()}
+        for factor in (0.7, 0.8, 0.9):
+            for run in (10, 20, 30):
+                def flagged(test, refs):
+                    t, r = m[test]
+                    lowest = np.nanmin([np.interp(t, *m[n]) for n in refs], axis=0)
+                    return t, r < factor * lowest
+                t, flag = flagged("pattern", NORMALS)
+                alarm = first_alarm(flag, t, run, BAND_WIN_SEC)
+                false = []
+                for n in NORMALS:
+                    tn, fn = flagged(n, [x for x in NORMALS if x != n])
+                    false += sustained_regions(fn, tn, run)
+                th, fh = flagged("hole", NORMALS)
+                delay = "none" if alarm is None else f"{alarm - onset:+.1f} s"
+                print(f"| {smooth_k} | {factor} | {run} | {'none' if alarm is None else f'{alarm:.1f}'} | {delay} | "
+                      f"{len(false)} / {sum(b >= 420 for _, b in false)} | {len(sustained_regions(fh, th, run))} |")
 
 
 if __name__ == "__main__":
