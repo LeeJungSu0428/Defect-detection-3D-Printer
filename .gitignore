@@ -1,0 +1,20 @@
+# Full data and course material (never commit)
+*.csv
+*.xlsx
+*.pptx
+*.pdf
+*.mp4
+*.zip
+
+# Secrets and local settings
+.env
+*.key
+*.pem
+credentials*.json
+.claude/
+CLAUDE.md
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
