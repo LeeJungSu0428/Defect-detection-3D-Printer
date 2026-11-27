@@ -20,10 +20,13 @@ MARGIN = 4.0    # Hz above the normal peak
 SUSTAIN = 10    # consecutive windows (step 3 s -> ~30 s)
 
 
-def detect(test_df, ref_df):
-    """Return window times, test peaks, reference peaks (resampled to the test times) and regions."""
-    t_ref, p_ref = peak_frequency_series(ref_df)
-    t_test, p_test = peak_frequency_series(test_df)
+def detect(test_df, ref_df, center=True):
+    """Return window times, test peaks, reference peaks (resampled to the test times) and regions.
+
+    center=True smooths with a centred rolling median (figure and README regions); center=False uses
+    past windows only, which is what an online alarm could use."""
+    t_ref, p_ref = peak_frequency_series(ref_df, center=center)
+    t_test, p_test = peak_frequency_series(test_df, center=center)
     p_ref_on_test = np.interp(t_test, t_ref, p_ref)
     diff = p_test - p_ref_on_test
     regions = sustained_regions(diff > MARGIN, t_test, SUSTAIN)

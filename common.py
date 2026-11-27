@@ -39,10 +39,12 @@ def load(name, data_dir=DEFAULT_DATA_DIR):
     return pd.read_csv(path, usecols=["time_s", CHANNEL]).dropna()
 
 
-def band_power_series(df, bands, win_sec=2.0, overlap=0.5, nperseg=128, smooth_k=40):
-    """Welch PSD per sliding window, integrated over each band, then a centred rolling median.
+def band_power_series(df, bands, win_sec=2.0, overlap=0.5, nperseg=128, smooth_k=40, center=True):
+    """Welch PSD per sliding window, integrated over each band, then a rolling median.
 
     2 s windows (536 samples) and nperseg=128 give ~2.1 Hz resolution with 7 averaged segments.
+    center=True (default, used for the figures) looks ~20 s ahead; center=False uses past windows
+    only, as an online detector would.
     """
     x, t = df[CHANNEL].values, df["time_s"].values
     win = int(win_sec * FS)
@@ -56,15 +58,16 @@ def band_power_series(df, bands, win_sec=2.0, overlap=0.5, nperseg=128, smooth_k
         times.append(t[i])
     for name in power:
         power[name] = (pd.Series(power[name])
-                       .rolling(smooth_k, center=True, min_periods=smooth_k // 2).median().values)
+                       .rolling(smooth_k, center=center, min_periods=smooth_k // 2).median().values)
     return np.array(times), power
 
 
-def peak_frequency_series(df, win_sec=6.0, step_sec=3.0, nperseg=1024, f_lo=3.0, f_hi=130.0, smooth_k=7):
+def peak_frequency_series(df, win_sec=6.0, step_sec=3.0, nperseg=1024, f_lo=3.0, f_hi=130.0, smooth_k=7,
+                          center=True):
     """Frequency of the largest Welch PSD peak in [f_lo, f_hi] per window, then a rolling median.
 
     6 s windows with nperseg=1024 give 0.26 Hz resolution. Below 3 Hz is the slow back-and-forth
-    of the print head, which is excluded.
+    of the print head, which is excluded. center=False: past windows only (online).
     """
     x, t = df[CHANNEL].values, df["time_s"].values
     win, step = int(win_sec * FS), int(step_sec * FS)
@@ -74,8 +77,19 @@ def peak_frequency_series(df, win_sec=6.0, step_sec=3.0, nperseg=1024, f_lo=3.0,
         m = (freqs >= f_lo) & (freqs <= f_hi)
         peaks.append(float(freqs[m][np.argmax(psd[m])]))
         times.append(float(t[i]))
-    peaks = pd.Series(peaks).rolling(smooth_k, center=True, min_periods=smooth_k // 2).median().values
+    peaks = pd.Series(peaks).rolling(smooth_k, center=center, min_periods=smooth_k // 2).median().values
     return np.array(times), peaks
+
+
+def first_alarm(flag, times, min_len, win_sec):
+    """Time at which a run of min_len flagged windows is first complete: the start of its last window
+    plus the window length (the last sample the decision needs). None if no run is long enough."""
+    count = 0
+    for i, f in enumerate(flag):
+        count = count + 1 if f else 0
+        if count == min_len:
+            return float(times[i]) + win_sec
+    return None
 
 
 def sustained_regions(flag, times, min_len):
