@@ -88,6 +88,23 @@ The peak moves by a factor of 2.3 for a 1.66x speed-up. So the dominant line swi
 | Centred (figure above) | 667–760 s | 700.4 s | 43 s (uses ~15 s of future data) |
 | **Past only (online)** | 676–769 s | **709.4 s** | **52 s** |
 
+### Dominant frequency moves with a speed-up, not with the pattern change
+
+Median dominant frequency in each defect interval (10th–90th percentile in brackets), same settings as the peak-frequency rule:
+
+| Interval | Defect print | Normal prints, same interval |
+|---|---|---|
+| Reference, 420–510 s | 3.7 Hz [3.1–3.7] | 3.7 Hz in all three |
+| **Pattern** (599–858 s) | **3.7 Hz** [3.7–3.7] | 3.7 Hz |
+| **Speed 166 %** (657–765 s) | **8.4 Hz** [7.9–8.4] | 3.7 Hz |
+| **Speed 124 %** (765–848 s) | **5.5 Hz** [5.0–5.8] | 3.7 Hz |
+| Speed 50 % (848–1145 s) | 3.7 Hz [3.1–5.0] | 3.7 Hz [3.7–6.0 to 6.3] |
+| Hole (521–972 s) | 3.9 Hz [3.7–8.6] | 3.7 Hz |
+
+- The pattern defect changes the **energy** in the mid band (0.54x) but not the dominant frequency. A speed-up **moves** the dominant frequency (3.7 → 5.5 → 8.4 Hz). So whether the dominant frequency moved separates a speed-up from the pattern change in these recordings. Amplitude statistics such as RMS or kurtosis do not carry this information directly.
+- **The 50 % slow-down does not move it.** The dominant frequency stays at 3.7 Hz. A slower line may lie below the 3 Hz lower limit of the analysis, but this was not checked. In band power, the slow-down looks like the pattern defect (all bands lower) and differs only in size (mid band 0.07x vs 0.54x).
+- This is a signal that could separate defect types, not a tested classifier. Each defect type was printed once.
+
 ### Mid-band drop tracks the pattern defect (exploratory)
 
 The pattern defect lowers mid-band power by about half (table above). A simple rule tests whether this works window by window: flag windows where mid-band power, normalised to 420–510 s, is below 0.8 × the lowest normal print at the same time stamp, for at least 30 windows. To check false alarms, each normal print is tested against the other two.

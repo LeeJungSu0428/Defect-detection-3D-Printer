@@ -10,6 +10,9 @@
    420-510 s, below DROP_FACTOR x the lowest normal print at the same clock time for DROP_SUSTAIN
    consecutive windows. The factor and run length were chosen on these same recordings. False
    alarms are checked by running each normal print against the other two (leave one out).
+5. The same drop rule over a grid of settings (smoothing, factor, run length): detection delay on the
+   pattern print against false alarms on the normal prints.
+6. Dominant frequency in each defect interval, defect print vs the normal prints.
 
     python evaluate.py [--data-dir data/sample]
 """
@@ -19,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from common import (DEFAULT_DATA_DIR, DEFECT_INTERVALS, PRINT_START, band_power_series, first_alarm, load,
-                    sustained_regions)
+                    peak_frequency_series, sustained_regions)
 from speed_peak_frequency import SUSTAIN, detect
 
 BANDS = [("low 3-15 Hz", 3, 15), ("mid 15-50 Hz", 15, 50), ("high 50-130 Hz", 50, 130)]
@@ -129,6 +132,22 @@ def main():
                 delay = "none" if alarm is None else f"{alarm - onset:+.1f} s"
                 print(f"| {smooth_k} | {factor} | {run} | {'none' if alarm is None else f'{alarm:.1f}'} | {delay} | "
                       f"{len(false)} / {sum(b >= 420 for _, b in false)} | {len(sustained_regions(fh, th, run))} |")
+
+    print("\n## Dominant frequency per interval: median [10th-90th percentile] (3-130 Hz, 6 s windows)\n")
+    print("| Interval | Defect file | Normal 1 | Normal 2 | Normal 3 |")
+    print("|---|---|---|---|---|")
+    peaks = {name: peak_frequency_series(df) for name, df in data.items()}
+
+    def summary(name, start, end):
+        t, p = peaks[name]
+        m = (t >= start) & (t < end)
+        return f"{np.nanmedian(p[m]):.1f} Hz [{np.nanpercentile(p[m], 10):.1f}-{np.nanpercentile(p[m], 90):.1f}]"
+    rows = [("reference", "pattern", *REFERENCE)] + [(f"{d}: {label}", d, s, e)
+                                                     for d, intervals in DEFECT_INTERVALS.items()
+                                                     for label, s, e in intervals]
+    for label, defect, start, end in rows:
+        print(f"| {label} ({start:.0f}-{end:.0f} s) | {summary(defect, start, end)} | "
+              + " | ".join(summary(n, start, end) for n in NORMALS) + " |")
 
 
 if __name__ == "__main__":
