@@ -20,7 +20,9 @@ The defect intervals in seconds come from the `layer_num` column of the printer 
 
 ## Team Project Context
 
-The course team (six students) compared anomaly detectors on **time-domain** window features (RMS, peak-to-peak, kurtosis, crest factor, percentiles) against raw input: One-Class SVM, Isolation Forest, LOF, Mahalanobis distance and an autoencoder. In the team's final presentation, all five models detected the speed defect. The pattern defect was detected only very late by every model, and One-Class SVM effectively missed it. The team named frequency-domain features as the next step. This repository is that step. The team's time-domain pipeline is not included here.
+The course team (six students) compared anomaly detectors on **time-domain** window features (RMS, peak-to-peak, kurtosis, crest factor, percentiles) against raw input. On these cube prints, the team's models (One-Class SVM, autoencoder) detected all three defects with both input types. The team then printed a gear with harder defects (pattern change, 3 mm and 1 mm holes, speed change) and compared One-Class SVM, Isolation Forest, LOF, Mahalanobis distance and an autoencoder. In the team's final presentation, all five models detected the gear's speed defect. The gear's pattern defect was detected only very late by every model, and One-Class SVM effectively missed it. The team named frequency-domain features as the next step.
+
+This repository analyses the **cube** recordings in the frequency domain, so its results are not a comparison with the team's gear results. The gear recordings and the team's time-domain pipeline are not included here. A first check of the same band-power analysis on the gear prints found no clear difference from the normal gear prints.
 
 ## Pipeline
 
@@ -63,7 +65,7 @@ Median band power inside the defect interval, divided by the same file's median 
 | Speed 50 % (848–1145 s) | 0.11x | **0.07x** | 0.19x | 0.88x – 1.01x |
 
 - The **mid band (15–50 Hz)** moves for every defect, in a different direction for each: up for the hole, down for the pattern, up or down with the speed.
-- The **pattern defect**, which the team's time-domain detectors missed, lowers mid-band power by almost half, while the normal prints stay within 3 %.
+- The **pattern defect** lowers mid-band power by almost half, while the normal prints stay within 3 %. The team's detectors missed the pattern defect on the gear prints, not on these cube prints.
 - These are interval medians from one recording per defect. They show the features carry the information. They are not a tested window-by-window detector for hole and pattern (see [Limitations](#limitations)).
 
 ### Peak frequency finds the speed-up
